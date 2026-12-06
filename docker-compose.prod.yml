@@ -1,6 +1,7 @@
 services:
   postgres-db:
     image: postgres:15
+    container_name: heladeria-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: facturacion
@@ -19,6 +20,7 @@ services:
 
   backend:
     build: ./backend
+    container_name: heladeria-backend
     restart: unless-stopped
     env_file: .env
     volumes:
@@ -31,8 +33,11 @@ services:
       - app-net
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips "*"
 
-  frontend:
+  # Nombre de servicio único: en la red compartida "proxy" convive con el
+  # servicio "frontend" de la escuela de fútbol y no deben chocar.
+  heladeria-frontend:
     build: ./frontend
+    container_name: heladeria-frontend
     restart: unless-stopped
     environment:
       BACKEND_URL: http://backend:8000
@@ -40,30 +45,15 @@ services:
       - backend
     networks:
       - app-net
-
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    environment:
-      DOMAIN: ${DOMAIN}
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      - frontend
-    networks:
-      - app-net
+      - proxy
 
 networks:
   app-net:
+  # Red externa compartida con el Caddy del sistema de fútbol (docker network create proxy)
+  proxy:
+    external: true
 
 volumes:
   pgdata:
   uploads:
   logs:
-  caddy_data:
-  caddy_config:

@@ -1,4 +1,7 @@
-{$DOMAIN} {
-	encode gzip
-	reverse_proxy frontend:80
-}
+# Ya no se usa en este repo: el Caddy vive en el sistema de fútbol (droplet compartido).
+# Bloque a añadir en el Caddyfile de SistemaEscuelaFutbol:
+#
+# heladeria.tudominio.com {
+#	encode gzip
+#	reverse_proxy heladeria-frontend:80
+# }
