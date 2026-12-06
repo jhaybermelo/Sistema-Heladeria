@@ -4,15 +4,17 @@ import { useAuth } from '../context/AuthContext';
 import { useQuery } from '@tanstack/react-query';
 import { getLowStockCount } from '../api/products';
 import { getPublicConfig } from '../api/config';
+import { getPendingOrdersCount } from '../api/orders';
 import { clsx } from 'clsx';
 import {
   LayoutDashboard, Package, ShoppingCart, History, FileBarChart,
-  Users, Settings, LogOut, AlertTriangle, Menu, X, Bell, DollarSign, UserRound, Truck,
+  Users, Settings, LogOut, AlertTriangle, Menu, X, Bell, DollarSign, UserRound, Truck, ClipboardList,
 } from 'lucide-react';
 
 const nav = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/inventario', icon: Package, label: 'Inventario' },
+  { to: '/pedidos', icon: ClipboardList, label: 'Pedidos' },
   { to: '/pos', icon: ShoppingCart, label: 'Punto de Venta' },
   { to: '/caja', icon: DollarSign, label: 'Caja' },
   { to: '/clientes', icon: UserRound, label: 'Clientes' },
@@ -36,6 +38,12 @@ export function Layout() {
     queryKey: ['low-stock-count'],
     queryFn: getLowStockCount,
     refetchInterval: 60000,
+  });
+
+  const { data: pendingOrders } = useQuery({
+    queryKey: ['orders-pending-count'],
+    queryFn: getPendingOrdersCount,
+    refetchInterval: 10000,
   });
 
   const { data: publicConfig } = useQuery({
@@ -87,6 +95,9 @@ export function Layout() {
           >
             <Icon size={18} />
             <span>{label}</span>
+            {to === '/pedidos' && (pendingOrders ?? 0) > 0 && (
+              <span className="ml-auto bg-red-500 text-white text-xs px-1.5 py-0.5 rounded-full">{pendingOrders}</span>
+            )}
             {to === '/inventario' && (lowStockCount ?? 0) > 0 && (
               <span className="ml-auto bg-red-500 text-white text-xs px-1.5 py-0.5 rounded-full">
                 {lowStockCount}

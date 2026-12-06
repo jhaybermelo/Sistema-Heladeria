@@ -1,11 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { getProduct, createProduct, updateProduct, getCategories } from '../api/products';
+import { getProduct, createProduct, updateProduct, getCategories, uploadProductImage, deleteProductImage } from '../api/products';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../context/AuthContext';
@@ -43,6 +43,10 @@ export function ProductForm() {
     queryFn: getCategories,
   });
 
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [removeImage, setRemoveImage] = useState(false);
+  const preview = imageFile ? URL.createObjectURL(imageFile) : removeImage ? null : product?.image_url ?? null;
+
   const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { quantity: 0, low_stock_threshold: 5 },
@@ -65,8 +69,17 @@ export function ProductForm() {
   }, [product, reset]);
 
   const mutation = useMutation({
-    mutationFn: (data: FormData) =>
-      isEdit ? updateProduct(Number(id), data) : createProduct(data),
+    mutationFn: async (data: FormData) => {
+      const saved = isEdit ? await updateProduct(Number(id), data) : await createProduct(data);
+      try {
+        if (imageFile) await uploadProductImage(saved.id, imageFile);
+        else if (removeImage && product?.image_url) await deleteProductImage(saved.id);
+      } catch (e) {
+        const msg = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+        toast.error(`Producto guardado, pero la foto falló: ${msg ?? 'error'}`);
+      }
+      return saved;
+    },
     onSuccess: () => {
       toast.success(isEdit ? 'Producto actualizado' : 'Producto creado');
       qc.invalidateQueries({ queryKey: ['products'] });
@@ -104,6 +117,26 @@ export function ProductForm() {
           </div>
         </div>
         <Input label="Descripción" {...register('description')} />
+        <div className="flex items-center gap-4">
+          <div className="h-24 w-24 rounded-xl border border-gray-200 bg-gray-50 overflow-hidden flex items-center justify-center text-xs text-gray-400 flex-shrink-0">
+            {preview ? <img src={preview} alt="Foto del producto" className="h-full w-full object-cover" /> : 'Sin foto'}
+          </div>
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium text-gray-700">Foto (se muestra a los clientes)</label>
+            <input
+              type="file" accept="image/png,image/jpeg,image/webp"
+              onChange={e => {
+                const f = e.target.files?.[0] ?? null;
+                if (f && f.size > 5 * 1024 * 1024) { toast.error('La imagen no puede superar 5 MB'); e.target.value = ''; return; }
+                setImageFile(f); setRemoveImage(false);
+              }}
+              className="text-sm"
+            />
+            {(preview) && (
+              <button type="button" className="text-xs text-red-600 text-left" onClick={() => { setImageFile(null); setRemoveImage(true); }}>Quitar foto</button>
+            )}
+          </div>
+        </div>
         <div className={`grid gap-4 ${isAdmin ? 'grid-cols-2' : 'grid-cols-1'}`}>
           <Input label="Precio de venta *" type="number" step="0.01" {...register('price')} error={errors.price?.message} />
           {isAdmin && <Input label="Costo" type="number" step="0.01" {...register('cost')} />}

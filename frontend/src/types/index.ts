@@ -28,6 +28,7 @@ export interface Product {
   category: Category | null;
   is_active: boolean;
   attributes: Record<string, unknown> | null;
+  image_url?: string | null;
   created_at: string;
   updated_at: string;
   is_low_stock: boolean;

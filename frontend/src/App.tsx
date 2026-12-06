@@ -17,6 +17,8 @@ const Config = lazy(() => import('./pages/Config').then(m => ({ default: m.Confi
 const NotificationLog = lazy(() => import('./pages/NotificationLog').then(m => ({ default: m.NotificationLog })));
 const CashRegister = lazy(() => import('./pages/CashRegister').then(m => ({ default: m.CashRegister })));
 const Customers = lazy(() => import('./pages/Customers').then(m => ({ default: m.Customers })));
+const Orders = lazy(() => import('./pages/Orders').then(m => ({ default: m.Orders })));
+const PublicOrder = lazy(() => import('./pages/PublicOrder').then(m => ({ default: m.PublicOrder })));
 const Purchases = lazy(() => import('./pages/Purchases').then(m => ({ default: m.Purchases })));
 
 const queryClient = new QueryClient({
@@ -38,6 +40,7 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/pedir" element={<Suspense fallback={<PageLoader />}><PublicOrder /></Suspense>} />
             <Route
               element={
                 <ProtectedRoute>
@@ -48,6 +51,7 @@ export default function App() {
               <Route index element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/inventario/*" element={<Suspense fallback={<PageLoader />}><Inventory /></Suspense>} />
+              <Route path="/pedidos" element={<Suspense fallback={<PageLoader />}><Orders /></Suspense>} />
               <Route path="/pos" element={<Suspense fallback={<PageLoader />}><POS /></Suspense>} />
               <Route path="/ventas/*" element={<Suspense fallback={<PageLoader />}><SalesHistory /></Suspense>} />
               <Route path="/reportes" element={<Suspense fallback={<PageLoader />}><Reports /></Suspense>} />

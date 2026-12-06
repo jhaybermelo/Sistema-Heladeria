@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 import os
 from app.config import settings
 from app.core.logging_config import setup_logging, get_logger
-from app.routers import auth, users, products, sales, reports, config as config_router, notifications, cash, customers, credits, purchases
+from app.routers import auth, users, products, sales, reports, config as config_router, notifications, cash, customers, credits, purchases, public, orders
 
 app_logger = get_logger("app", settings.LOG_DIR)
 
@@ -48,6 +48,8 @@ app.include_router(cash.router, prefix="/api")
 app.include_router(customers.router, prefix="/api")
 app.include_router(credits.router, prefix="/api")
 app.include_router(purchases.router, prefix="/api")
+app.include_router(public.router, prefix="/api")
+app.include_router(orders.router, prefix="/api")
 
 
 @app.exception_handler(Exception)

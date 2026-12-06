@@ -64,6 +64,7 @@ class ProductResponse(BaseModel):
     category: Optional[CategoryResponse]
     is_active: bool
     attributes: Optional[dict[str, Any]]
+    image_url: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     is_low_stock: bool = False

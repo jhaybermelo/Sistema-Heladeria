@@ -9,5 +9,6 @@ from app.models.notification_log import NotificationLog
 from app.models.cash_session import CashSession, CashExpense
 from app.models.customer_credit import CustomerCredit, CreditPayment
 from app.models.purchase import Purchase, PurchaseItem
+from app.models.order import Order, OrderItem
 
-__all__ = ["User", "Category", "Product", "Customer", "Sale", "SaleItem", "BusinessConfig", "NotificationLog", "CashSession", "CashExpense", "CustomerCredit", "CreditPayment", "Purchase", "PurchaseItem"]
+__all__ = ["User", "Category", "Product", "Customer", "Sale", "SaleItem", "BusinessConfig", "NotificationLog", "CashSession", "CashExpense", "CustomerCredit", "CreditPayment", "Purchase", "PurchaseItem", "Order", "OrderItem"]

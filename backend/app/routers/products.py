@@ -1,4 +1,6 @@
 import math
+import os
+import uuid
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -15,6 +17,8 @@ from app.schemas.product import (
 )
 from app.services.csv_import_service import parse_csv
 from app.config import settings
+
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 router = APIRouter(prefix="/products", tags=["products"])
 logger = get_logger("inventory", settings.LOG_DIR)
@@ -169,6 +173,57 @@ async def delete_product(product_id: int, db: AsyncSession = Depends(get_db), _:
     product.is_active = False
     await db.commit()
     logger.warning("[PRODUCT_DEACTIVATED] sku=%s name=%r", product.sku, product.name)
+
+
+# ── Foto del producto ──────────────────────────────────────────────────────────
+
+@router.post("/{product_id}/image", response_model=ProductResponse)
+async def upload_product_image(
+    product_id: int,
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    from app.routers.config import ALLOWED_LOGO_TYPES, ALLOWED_LOGO_SIGNATURES
+    ext = ALLOWED_LOGO_TYPES.get(file.content_type)
+    if ext is None:
+        raise HTTPException(status_code=400, detail="Formato no permitido. Usa PNG, JPG o WEBP")
+    content = await file.read(MAX_IMAGE_BYTES + 1)
+    if len(content) > MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="La imagen no puede superar 5 MB")
+    if not any(content.startswith(sig) for sig in ALLOWED_LOGO_SIGNATURES[ext]):
+        raise HTTPException(status_code=400, detail="El contenido no corresponde a una imagen válida")
+
+    product = await ProductRepository(db).get_by_id(product_id)
+    if not product:
+        raise HTTPException(status_code=404, detail="Producto no encontrado")
+
+    os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+    path = os.path.join(settings.UPLOAD_DIR, f"product_{product_id}_{uuid.uuid4().hex[:12]}{ext}")
+    with open(path, "wb") as f:
+        f.write(content)
+    old = product.image_path
+    product.image_path = path
+    await db.commit()
+    await db.refresh(product)
+    if old and os.path.isfile(old):
+        os.remove(old)
+    logger.info("[PRODUCT_IMAGE] sku=%s path=%s", product.sku, path)
+    return ProductResponse.from_orm_with_flags(product)
+
+
+@router.delete("/{product_id}/image", response_model=ProductResponse)
+async def delete_product_image(product_id: int, db: AsyncSession = Depends(get_db), _: User = Depends(require_admin)):
+    product = await ProductRepository(db).get_by_id(product_id)
+    if not product:
+        raise HTTPException(status_code=404, detail="Producto no encontrado")
+    old = product.image_path
+    product.image_path = None
+    await db.commit()
+    await db.refresh(product)
+    if old and os.path.isfile(old):
+        os.remove(old)
+    return ProductResponse.from_orm_with_flags(product)
 
 
 # ── CSV Import ─────────────────────────────────────────────────────────────────
