@@ -14,3 +14,6 @@ uploads/
 .claude/
 skills-lock.json
 CLAUDE.md
+
+# Config de despliegue (contiene host/llave del servidor)
+.deploy.env
