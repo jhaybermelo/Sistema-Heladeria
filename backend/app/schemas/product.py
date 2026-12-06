@@ -1,7 +1,14 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from decimal import Decimal
 from datetime import datetime
 from typing import Optional, Any
+
+
+def _blank_to_none(v):
+    """El formulario envía "" en campos opcionales vacíos: se guardan como NULL."""
+    if isinstance(v, str) and not v.strip():
+        return None
+    return v
 
 
 class CategoryCreate(BaseModel):
@@ -36,6 +43,11 @@ class ProductCreate(BaseModel):
     category_id: Optional[int] = None
     attributes: Optional[dict[str, Any]] = None
 
+    @field_validator("barcode", "description", "cost", mode="before")
+    @classmethod
+    def _empty_to_none(cls, v):
+        return _blank_to_none(v)
+
 
 class ProductUpdate(BaseModel):
     name: Optional[str] = None
@@ -48,6 +60,11 @@ class ProductUpdate(BaseModel):
     category_id: Optional[int] = None
     is_active: Optional[bool] = None
     attributes: Optional[dict[str, Any]] = None
+
+    @field_validator("barcode", "description", "cost", mode="before")
+    @classmethod
+    def _empty_to_none(cls, v):
+        return _blank_to_none(v)
 
 
 class ProductResponse(BaseModel):
