@@ -137,7 +137,8 @@ async def create_product(data: ProductCreate, db: AsyncSession = Depends(get_db)
         raise HTTPException(status_code=400, detail=f"Código de barras '{data.barcode}' ya existe")
     product = await repo.create(data)
     await db.commit()
-    await db.refresh(product)
+    # Recargar con la categoría (relación lazy): evita MissingGreenlet al serializar.
+    product = await repo.get_by_id(product.id)
     logger.info(
         "[PRODUCT_CREATED] sku=%s name=%r price=%s qty=%s category_id=%s",
         product.sku, product.name, product.price, product.quantity, product.category_id,
@@ -159,7 +160,7 @@ async def update_product(
     changed = {k: v for k, v in data.model_dump(exclude_none=True).items()}
     product = await repo.update(product, data)
     await db.commit()
-    await db.refresh(product)
+    product = await ProductRepository(db).get_by_id(product.id)  # con categoría cargada
     logger.info("[PRODUCT_UPDATED] sku=%s fields=%s", product.sku, list(changed.keys()))
     return ProductResponse.from_orm_with_flags(product)
 
@@ -205,7 +206,7 @@ async def upload_product_image(
     old = product.image_path
     product.image_path = path
     await db.commit()
-    await db.refresh(product)
+    product = await ProductRepository(db).get_by_id(product.id)  # con categoría cargada
     if old and os.path.isfile(old):
         os.remove(old)
     logger.info("[PRODUCT_IMAGE] sku=%s path=%s", product.sku, path)
@@ -220,7 +221,7 @@ async def delete_product_image(product_id: int, db: AsyncSession = Depends(get_d
     old = product.image_path
     product.image_path = None
     await db.commit()
-    await db.refresh(product)
+    product = await ProductRepository(db).get_by_id(product.id)  # con categoría cargada
     if old and os.path.isfile(old):
         os.remove(old)
     return ProductResponse.from_orm_with_flags(product)
