@@ -11,19 +11,13 @@ from app.models.category import Category
 from app.core.security import hash_password
 
 DEFAULT_CATEGORIES = [
-    # Categorías generales
     {"name": "General", "description": "Productos de uso general"},
-    # Farmacia / Droguería
-    {"name": "Medicamentos", "description": "Medicamentos de venta libre y formulados"},
-    {"name": "Vitaminas y Suplementos", "description": "Vitaminas, minerales y suplementos nutricionales"},
-    {"name": "Cuidado Personal", "description": "Higiene y cuidado del cuerpo"},
-    {"name": "Bebé y Maternidad", "description": "Productos para bebés y madres gestantes"},
-    {"name": "Dispositivos Médicos", "description": "Termómetros, tensiómetros, oxímetros, etc."},
-    # Heladería
     {"name": "Helados", "description": "Helados en cono, copa y paleta"},
-    {"name": "Bebidas Frías", "description": "Malteadas, batidos y bebidas heladas"},
+    {"name": "Ensaladas", "description": "Ensaladas de frutas y preparados"},
+    {"name": "Bebidas", "description": "Malteadas, batidos, jugos y gaseosas"},
     {"name": "Postres", "description": "Tortas, pasteles y postres"},
-    {"name": "Ingredientes", "description": "Toppings, salsas y ingredientes para preparación"},
+    {"name": "Comidas", "description": "Pizzas, comidas rápidas y platos"},
+    {"name": "Toppings", "description": "Toppings, salsas y adicionales"},
 ]
 
 
