@@ -62,9 +62,9 @@ export function Dashboard() {
       data: weekRevenue,
       fill: true,
       backgroundColor: 'rgba(6, 78, 59, 0.1)',
-      borderColor: '#064e3b',
+      borderColor: '#1e3a8a',
       tension: 0.4,
-      pointBackgroundColor: '#064e3b',
+      pointBackgroundColor: '#1e3a8a',
     }],
   };
 

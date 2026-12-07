@@ -64,7 +64,7 @@ export function Login() {
             </div>
           )}
           <h1 className="text-2xl font-bold text-gray-900 text-center">
-            {publicConfig?.business_name ?? 'Droguería Central'}
+            {publicConfig?.business_name ?? 'Boreal GastroBar'}
           </h1>
           <p className="text-gray-500 text-sm mt-1">Ingresa tus credenciales para continuar</p>
         </div>

@@ -203,7 +203,7 @@ export function Reports() {
     datasets: [{
       label: 'Ingresos',
       data: dashboard?.week.map(d => parseFloat(d.total_revenue)) ?? [],
-      backgroundColor: '#064e3b',
+      backgroundColor: '#1e3a8a',
       borderRadius: 6,
     }],
   };

@@ -67,7 +67,7 @@ export function Layout() {
           ) : null}
           <div className="min-w-0">
             <h1 className="text-sm font-bold leading-tight truncate">
-              {publicConfig?.business_name ?? 'Droguería Central'}
+              {publicConfig?.business_name ?? 'Boreal GastroBar'}
             </h1>
             <p className="text-brand-300 text-xs mt-0.5 truncate">{user?.full_name}</p>
           </div>
@@ -187,7 +187,7 @@ export function Layout() {
             <img src={publicConfig.logo_url} alt="Logo" className="h-8 w-8 object-contain rounded bg-white/10 p-0.5" />
           )}
           <span className="font-bold text-sm flex-1 truncate">
-            {publicConfig?.business_name ?? 'Droguería Central'}
+            {publicConfig?.business_name ?? 'Boreal GastroBar'}
           </span>
           {(lowStockCount ?? 0) > 0 && (
             <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full flex items-center gap-1">
