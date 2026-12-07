@@ -17,7 +17,13 @@ function ProductImage({ src, name }: { src: string | null; name: string }) {
       </div>
     );
   }
-  return <img src={src} alt={name} loading="lazy" onError={() => setFailed(true)} className="w-full h-full object-cover" />;
+  // Foto completa (object-contain, sin recortar) sobre un fondo difuminado de la misma imagen.
+  return (
+    <div className="relative w-full h-full overflow-hidden bg-gray-100">
+      <img src={src} alt="" aria-hidden loading="lazy" className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-60" />
+      <img src={src} alt={name} loading="lazy" onError={() => setFailed(true)} className="relative w-full h-full object-contain" />
+    </div>
+  );
 }
 
 /** Fotos deslizables (scroll-snap): con el dedo, con flechas o tocando los puntos. */

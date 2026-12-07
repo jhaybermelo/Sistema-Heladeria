@@ -132,7 +132,7 @@ export function ProductForm() {
           <div className="flex flex-wrap gap-3 mt-2">
             {keptImages.map((img, idx) => (
               <div key={img.id} className="relative h-24 w-24 rounded-xl overflow-hidden border border-gray-200">
-                <img src={img.url} alt="" className="h-full w-full object-cover" />
+                <img src={img.url} alt="" className="h-full w-full object-contain bg-gray-50" />
                 {idx === 0 && <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] text-center py-0.5">Portada</span>}
                 <button type="button" aria-label="Quitar foto" onClick={() => setRemovedIds(r => [...r, img.id])}
                   className="absolute top-1 right-1 bg-white/90 text-red-600 rounded-full h-5 w-5 text-xs leading-5 text-center shadow">×</button>
@@ -140,7 +140,7 @@ export function ProductForm() {
             ))}
             {newPreviews.map((url, idx) => (
               <div key={url} className="relative h-24 w-24 rounded-xl overflow-hidden border-2 border-dashed border-brand-300">
-                <img src={url} alt="" className="h-full w-full object-cover" />
+                <img src={url} alt="" className="h-full w-full object-contain bg-gray-50" />
                 <span className="absolute bottom-0 inset-x-0 bg-brand-900/80 text-white text-[10px] text-center py-0.5">Nueva</span>
                 <button type="button" aria-label="Quitar foto" onClick={() => setNewFiles(f => f.filter((_, i) => i !== idx))}
                   className="absolute top-1 right-1 bg-white/90 text-red-600 rounded-full h-5 w-5 text-xs leading-5 text-center shadow">×</button>
