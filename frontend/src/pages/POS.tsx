@@ -7,7 +7,8 @@ import { searchCustomers, type CustomerListItem } from '../api/customers';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 import type { CartItem, Product } from '../types';
 import { Button } from '../components/ui/Button';
-import { ShoppingCart, Search, Trash2, Plus, Minus, Camera, CameraOff, Printer, UserRound, X } from 'lucide-react';
+import { CustomerFormModal } from '../components/CustomerFormModal';
+import { ShoppingCart, Search, Trash2, Plus, Minus, Camera, CameraOff, Printer, UserRound, UserPlus, X } from 'lucide-react';
 
 // Dynamic import for camera scanner to avoid SSR issues
 import { BrowserMultiFormatReader } from '@zxing/browser';
@@ -22,6 +23,7 @@ function CustomerSearch({
   const [q, setQ] = useState('');
   const [results, setResults] = useState<CustomerListItem[]>([]);
   const [open, setOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
 
   const handleSearch = async (val: string) => {
     setQ(val);
@@ -54,9 +56,18 @@ function CustomerSearch({
 
   return (
     <div className="relative">
-      <p className="text-xs font-medium text-gray-500 mb-1 flex items-center gap-1">
-        <UserRound size={11} /> Cliente (opcional)
-      </p>
+      <div className="flex items-center justify-between mb-1">
+        <p className="text-xs font-medium text-gray-500 flex items-center gap-1">
+          <UserRound size={11} /> Cliente (opcional)
+        </p>
+        <button
+          type="button"
+          onClick={() => setCreating(true)}
+          className="text-xs font-medium text-brand-700 hover:text-brand-900 flex items-center gap-1"
+        >
+          <UserPlus size={13} /> Nuevo cliente
+        </button>
+      </div>
       <div className="relative">
         <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
         <input
@@ -88,8 +99,19 @@ function CustomerSearch({
       )}
       {open && q.length > 0 && results.length === 0 && (
         <div className="absolute z-20 top-full mt-1 left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-lg px-3 py-2.5 text-xs text-gray-400">
-          No se encontraron clientes con ese dato
+          <span>No se encontraron clientes con ese dato. </span>
+          <button type="button" className="text-brand-700 font-medium underline" onMouseDown={() => { setOpen(false); setCreating(true); }}>
+            Crear "{q}"
+          </button>
         </div>
+      )}
+      {creating && (
+        <CustomerFormModal
+          existing={null}
+          initialName={/^\d+$/.test(q) ? '' : q}
+          onClose={() => setCreating(false)}
+          onSaved={c => { onSelect(c); setQ(''); setResults([]); }}
+        />
       )}
     </div>
   );
