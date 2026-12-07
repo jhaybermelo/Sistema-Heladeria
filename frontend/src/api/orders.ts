@@ -27,6 +27,7 @@ export interface PublicProduct {
   category_id: number | null;
   category_name: string | null;
   image_url: string | null;
+  image_urls: string[];
   available: boolean;
 }
 

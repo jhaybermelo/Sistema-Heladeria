@@ -67,6 +67,13 @@ class ProductUpdate(BaseModel):
         return _blank_to_none(v)
 
 
+class ProductImageResponse(BaseModel):
+    id: int
+    url: str
+
+    model_config = {"from_attributes": True}
+
+
 class ProductResponse(BaseModel):
     id: int
     name: str
@@ -82,6 +89,7 @@ class ProductResponse(BaseModel):
     is_active: bool
     attributes: Optional[dict[str, Any]]
     image_url: Optional[str] = None
+    images: list[ProductImageResponse] = []
     created_at: datetime
     updated_at: datetime
     is_low_stock: bool = False

@@ -39,6 +39,7 @@ async def get_menu(db: AsyncSession = Depends(get_db)):
             category_id=p.category_id,
             category_name=p.category.name if p.category else None,
             image_url=p.image_url,
+            image_urls=[i.url for i in p.images],
             available=p.quantity > 0,
         )
         for p in result.scalars().all()

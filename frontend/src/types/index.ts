@@ -29,6 +29,7 @@ export interface Product {
   is_active: boolean;
   attributes: Record<string, unknown> | null;
   image_url?: string | null;
+  images?: { id: number; url: string }[];
   created_at: string;
   updated_at: string;
   is_low_stock: boolean;

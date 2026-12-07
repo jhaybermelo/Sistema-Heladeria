@@ -80,16 +80,16 @@ export const confirmCSV = async (file: File) => {
   return res.data;
 };
 
-export const uploadProductImage = async (id: number, file: File): Promise<Product> => {
+export const addProductImage = async (id: number, file: File): Promise<Product> => {
   const formData = new FormData();
   formData.append('file', file);
-  const res = await api.post<Product>(`/products/${id}/image`, formData, {
+  const res = await api.post<Product>(`/products/${id}/images`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
   return res.data;
 };
 
-export const deleteProductImage = async (id: number): Promise<Product> => {
-  const res = await api.delete<Product>(`/products/${id}/image`);
+export const deleteProductImage = async (id: number, imageId: number): Promise<Product> => {
+  const res = await api.delete<Product>(`/products/${id}/images/${imageId}`);
   return res.data;
 };

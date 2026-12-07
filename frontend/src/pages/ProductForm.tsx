@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { getProduct, createProduct, updateProduct, getCategories, uploadProductImage, deleteProductImage } from '../api/products';
+import { getProduct, createProduct, updateProduct, getCategories, addProductImage, deleteProductImage } from '../api/products';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../context/AuthContext';
@@ -43,9 +43,13 @@ export function ProductForm() {
     queryFn: getCategories,
   });
 
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [removeImage, setRemoveImage] = useState(false);
-  const preview = imageFile ? URL.createObjectURL(imageFile) : removeImage ? null : product?.image_url ?? null;
+  const MAX_PHOTOS = 8;
+  const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [removedIds, setRemovedIds] = useState<number[]>([]);
+  const keptImages = (product?.images ?? []).filter(i => !removedIds.includes(i.id));
+  const newPreviews = useMemo(() => newFiles.map(f => URL.createObjectURL(f)), [newFiles]);
+  useEffect(() => () => newPreviews.forEach(u => URL.revokeObjectURL(u)), [newPreviews]);
+  const totalPhotos = keptImages.length + newFiles.length;
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -71,13 +75,17 @@ export function ProductForm() {
   const mutation = useMutation({
     mutationFn: async (data: FormData) => {
       const saved = isEdit ? await updateProduct(Number(id), data) : await createProduct(data);
-      try {
-        if (imageFile) await uploadProductImage(saved.id, imageFile);
-        else if (removeImage && product?.image_url) await deleteProductImage(saved.id);
-      } catch (e) {
-        const msg = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-        toast.error(`Producto guardado, pero la foto falló: ${msg ?? 'error'}`);
+      const failures: string[] = [];
+      for (const imageId of removedIds) {
+        try { await deleteProductImage(saved.id, imageId); } catch { failures.push('no se pudo quitar una foto'); }
       }
+      for (const file of newFiles) {
+        try { await addProductImage(saved.id, file); } catch (e) {
+          const msg = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+          failures.push(`${file.name}: ${msg ?? 'error'}`);
+        }
+      }
+      if (failures.length) toast.error(`Producto guardado, pero con problemas en las fotos: ${failures.join('; ')}`);
       return saved;
     },
     onSuccess: () => {
@@ -117,23 +125,44 @@ export function ProductForm() {
           </div>
         </div>
         <Input label="Descripción" {...register('description')} />
-        <div className="flex items-center gap-4">
-          <div className="h-24 w-24 rounded-xl border border-gray-200 bg-gray-50 overflow-hidden flex items-center justify-center text-xs text-gray-400 flex-shrink-0">
-            {preview ? <img src={preview} alt="Foto del producto" className="h-full w-full object-cover" /> : 'Sin foto'}
-          </div>
-          <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-gray-700">Foto (se muestra a los clientes)</label>
-            <input
-              type="file" accept="image/png,image/jpeg,image/webp"
-              onChange={e => {
-                const f = e.target.files?.[0] ?? null;
-                if (f && f.size > 5 * 1024 * 1024) { toast.error('La imagen no puede superar 5 MB'); e.target.value = ''; return; }
-                setImageFile(f); setRemoveImage(false);
-              }}
-              className="text-sm"
-            />
-            {(preview) && (
-              <button type="button" className="text-xs text-red-600 text-left" onClick={() => { setImageFile(null); setRemoveImage(true); }}>Quitar foto</button>
+        <div>
+          <label className="text-sm font-medium text-gray-700">
+            Fotos ({totalPhotos}/{MAX_PHOTOS}) <span className="font-normal text-gray-400">— la primera es la portada</span>
+          </label>
+          <div className="flex flex-wrap gap-3 mt-2">
+            {keptImages.map((img, idx) => (
+              <div key={img.id} className="relative h-24 w-24 rounded-xl overflow-hidden border border-gray-200">
+                <img src={img.url} alt="" className="h-full w-full object-cover" />
+                {idx === 0 && <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] text-center py-0.5">Portada</span>}
+                <button type="button" aria-label="Quitar foto" onClick={() => setRemovedIds(r => [...r, img.id])}
+                  className="absolute top-1 right-1 bg-white/90 text-red-600 rounded-full h-5 w-5 text-xs leading-5 text-center shadow">×</button>
+              </div>
+            ))}
+            {newPreviews.map((url, idx) => (
+              <div key={url} className="relative h-24 w-24 rounded-xl overflow-hidden border-2 border-dashed border-brand-300">
+                <img src={url} alt="" className="h-full w-full object-cover" />
+                <span className="absolute bottom-0 inset-x-0 bg-brand-900/80 text-white text-[10px] text-center py-0.5">Nueva</span>
+                <button type="button" aria-label="Quitar foto" onClick={() => setNewFiles(f => f.filter((_, i) => i !== idx))}
+                  className="absolute top-1 right-1 bg-white/90 text-red-600 rounded-full h-5 w-5 text-xs leading-5 text-center shadow">×</button>
+              </div>
+            ))}
+            {totalPhotos < MAX_PHOTOS && (
+              <label className="h-24 w-24 rounded-xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center text-gray-400 hover:border-brand-400 hover:text-brand-600 cursor-pointer text-xs text-center">
+                <span className="text-2xl leading-none">+</span>
+                Agregar fotos
+                <input
+                  type="file" multiple accept="image/png,image/jpeg,image/webp" className="hidden"
+                  onChange={e => {
+                    const picked = Array.from(e.target.files ?? []);
+                    e.target.value = '';
+                    const ok = picked.filter(f => {
+                      if (f.size > 5 * 1024 * 1024) { toast.error(`${f.name} supera 5 MB`); return false; }
+                      return true;
+                    });
+                    setNewFiles(prev => [...prev, ...ok].slice(0, MAX_PHOTOS - keptImages.length));
+                  }}
+                />
+              </label>
             )}
           </div>
         </div>

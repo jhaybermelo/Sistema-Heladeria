@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { ImageOff, Minus, Plus, ShoppingBag, X, CheckCircle2 } from 'lucide-react';
+import { ImageOff, Minus, Plus, ShoppingBag, X, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { clsx } from 'clsx';
 import { getPublicMenu, createPublicOrder, type PublicProduct } from '../api/orders';
 
@@ -18,6 +18,58 @@ function ProductImage({ src, name }: { src: string | null; name: string }) {
     );
   }
   return <img src={src} alt={name} loading="lazy" onError={() => setFailed(true)} className="w-full h-full object-cover" />;
+}
+
+/** Fotos deslizables (scroll-snap): con el dedo, con flechas o tocando los puntos. */
+function PhotoCarousel({ urls, name }: { urls: string[]; name: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+
+  if (urls.length <= 1) return <ProductImage src={urls[0] ?? null} name={name} />;
+
+  const goTo = (i: number) => {
+    const el = ref.current;
+    if (!el) return;
+    const next = Math.max(0, Math.min(urls.length - 1, i));
+    el.scrollTo({ left: next * el.clientWidth, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="relative w-full h-full group">
+      <div
+        ref={ref}
+        onScroll={e => {
+          const el = e.currentTarget;
+          setIndex(Math.round(el.scrollLeft / el.clientWidth));
+        }}
+        className="flex w-full h-full overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {urls.map((u, i) => (
+          <div key={u} className="w-full h-full flex-shrink-0 snap-center">
+            <ProductImage src={u} name={`${name} (${i + 1})`} />
+          </div>
+        ))}
+      </div>
+      {index > 0 && (
+        <button aria-label="Foto anterior" onClick={() => goTo(index - 1)}
+          className="absolute left-1 top-1/2 -translate-y-1/2 bg-black/40 text-white rounded-full p-1">
+          <ChevronLeft size={16} />
+        </button>
+      )}
+      {index < urls.length - 1 && (
+        <button aria-label="Foto siguiente" onClick={() => goTo(index + 1)}
+          className="absolute right-1 top-1/2 -translate-y-1/2 bg-black/40 text-white rounded-full p-1">
+          <ChevronRight size={16} />
+        </button>
+      )}
+      <div className="absolute bottom-1.5 inset-x-0 flex justify-center gap-1.5">
+        {urls.map((u, i) => (
+          <button key={u} aria-label={`Ver foto ${i + 1}`} onClick={() => goTo(i)}
+            className={clsx('h-1.5 rounded-full transition-all', i === index ? 'w-4 bg-white' : 'w-1.5 bg-white/60')} />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function PublicOrder() {
@@ -147,7 +199,7 @@ export function PublicOrder() {
           return (
             <div key={p.id} className={clsx('bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 flex flex-col', !p.available && 'opacity-60')}>
               <div className="aspect-[4/3] w-full overflow-hidden relative">
-                <ProductImage src={p.image_url} name={p.name} />
+                <PhotoCarousel urls={p.image_urls?.length ? p.image_urls : p.image_url ? [p.image_url] : []} name={p.name} />
                 {!p.available && <span className="absolute top-2 left-2 bg-gray-900/80 text-white text-xs px-2 py-0.5 rounded-full">Agotado</span>}
               </div>
               <div className="p-3 flex flex-col flex-1">

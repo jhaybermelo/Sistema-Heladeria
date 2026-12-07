@@ -23,13 +23,18 @@ class Product(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     # Flexible attributes: farmacia → {requiere_receta, fabricante} / heladería → {sabor, tamaño}
     attributes: Mapped[dict | None] = mapped_column(JSONB)
-    image_path: Mapped[str | None] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(default=func.now())
     updated_at: Mapped[datetime] = mapped_column(default=func.now(), onupdate=func.now())
 
     @property
     def image_url(self) -> str | None:
-        return "/" + self.image_path.replace("\\", "/") if self.image_path else None
+        """Portada: la primera foto."""
+        return self.images[0].url if self.images else None
+
+    images: Mapped[list["ProductImage"]] = relationship(
+        back_populates="product", cascade="all, delete-orphan", lazy="selectin",
+        order_by="(ProductImage.position, ProductImage.id)",
+    )
 
     category: Mapped["Category | None"] = relationship(back_populates="products")
     sale_items: Mapped[list["SaleItem"]] = relationship(back_populates="product")

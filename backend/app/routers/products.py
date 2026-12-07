@@ -8,6 +8,7 @@ from app.database import get_db
 from app.models.user import User
 from app.models.product import Product
 from app.models.category import Category
+from app.models.product_image import ProductImage
 from app.core.dependencies import get_current_user, require_admin
 from app.core.logging_config import get_logger
 from app.repositories.product_repository import ProductRepository
@@ -176,10 +177,13 @@ async def delete_product(product_id: int, db: AsyncSession = Depends(get_db), _:
     logger.warning("[PRODUCT_DEACTIVATED] sku=%s name=%r", product.sku, product.name)
 
 
-# ── Foto del producto ──────────────────────────────────────────────────────────
+# ── Fotos del producto (varias; la primera es la portada) ─────────────────────
 
-@router.post("/{product_id}/image", response_model=ProductResponse)
-async def upload_product_image(
+MAX_IMAGES_PER_PRODUCT = 8
+
+
+@router.post("/{product_id}/images", response_model=ProductResponse)
+async def add_product_image(
     product_id: int,
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
@@ -191,40 +195,47 @@ async def upload_product_image(
         raise HTTPException(status_code=400, detail="Formato no permitido. Usa PNG, JPG o WEBP")
     content = await file.read(MAX_IMAGE_BYTES + 1)
     if len(content) > MAX_IMAGE_BYTES:
-        raise HTTPException(status_code=413, detail="La imagen no puede superar 5 MB")
+        raise HTTPException(status_code=413, detail="Cada imagen no puede superar 5 MB")
     if not any(content.startswith(sig) for sig in ALLOWED_LOGO_SIGNATURES[ext]):
         raise HTTPException(status_code=400, detail="El contenido no corresponde a una imagen válida")
 
-    product = await ProductRepository(db).get_by_id(product_id)
+    repo = ProductRepository(db)
+    product = await repo.get_by_id(product_id)
     if not product:
         raise HTTPException(status_code=404, detail="Producto no encontrado")
+    if len(product.images) >= MAX_IMAGES_PER_PRODUCT:
+        raise HTTPException(status_code=400, detail=f"Máximo {MAX_IMAGES_PER_PRODUCT} fotos por producto")
 
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
     path = os.path.join(settings.UPLOAD_DIR, f"product_{product_id}_{uuid.uuid4().hex[:12]}{ext}")
     with open(path, "wb") as f:
         f.write(content)
-    old = product.image_path
-    product.image_path = path
+    position = max((i.position for i in product.images), default=-1) + 1
+    db.add(ProductImage(product_id=product_id, path=path, position=position))
     await db.commit()
-    product = await ProductRepository(db).get_by_id(product.id)  # con categoría cargada
-    if old and os.path.isfile(old):
-        os.remove(old)
-    logger.info("[PRODUCT_IMAGE] sku=%s path=%s", product.sku, path)
-    return ProductResponse.from_orm_with_flags(product)
+    db.expire_all()
+    logger.info("[PRODUCT_IMAGE_ADDED] product=%s path=%s", product_id, path)
+    return ProductResponse.from_orm_with_flags(await repo.get_by_id(product_id))
 
 
-@router.delete("/{product_id}/image", response_model=ProductResponse)
-async def delete_product_image(product_id: int, db: AsyncSession = Depends(get_db), _: User = Depends(require_admin)):
-    product = await ProductRepository(db).get_by_id(product_id)
-    if not product:
-        raise HTTPException(status_code=404, detail="Producto no encontrado")
-    old = product.image_path
-    product.image_path = None
+@router.delete("/{product_id}/images/{image_id}", response_model=ProductResponse)
+async def delete_product_image(
+    product_id: int, image_id: int,
+    db: AsyncSession = Depends(get_db), _: User = Depends(require_admin),
+):
+    repo = ProductRepository(db)
+    image = (await db.execute(
+        select(ProductImage).where(ProductImage.id == image_id, ProductImage.product_id == product_id)
+    )).scalar_one_or_none()
+    if not image:
+        raise HTTPException(status_code=404, detail="Foto no encontrada")
+    path = image.path
+    await db.delete(image)
     await db.commit()
-    product = await ProductRepository(db).get_by_id(product.id)  # con categoría cargada
-    if old and os.path.isfile(old):
-        os.remove(old)
-    return ProductResponse.from_orm_with_flags(product)
+    if os.path.isfile(path):
+        os.remove(path)
+    db.expire_all()
+    return ProductResponse.from_orm_with_flags(await repo.get_by_id(product_id))
 
 
 # ── CSV Import ─────────────────────────────────────────────────────────────────

@@ -10,5 +10,6 @@ from app.models.cash_session import CashSession, CashExpense
 from app.models.customer_credit import CustomerCredit, CreditPayment
 from app.models.purchase import Purchase, PurchaseItem
 from app.models.order import Order, OrderItem
+from app.models.product_image import ProductImage
 
-__all__ = ["User", "Category", "Product", "Customer", "Sale", "SaleItem", "BusinessConfig", "NotificationLog", "CashSession", "CashExpense", "CustomerCredit", "CreditPayment", "Purchase", "PurchaseItem", "Order", "OrderItem"]
+__all__ = ["User", "Category", "Product", "Customer", "Sale", "SaleItem", "BusinessConfig", "NotificationLog", "CashSession", "CashExpense", "CustomerCredit", "CreditPayment", "Purchase", "PurchaseItem", "Order", "OrderItem", "ProductImage"]
