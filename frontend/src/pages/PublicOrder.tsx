@@ -26,6 +26,27 @@ function ProductImage({ src, name }: { src: string | null; name: string }) {
   );
 }
 
+function Decor() {
+  return (
+    <>
+      <div className="pointer-events-none absolute -top-16 -right-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
+      <div className="pointer-events-none absolute -bottom-20 -left-10 h-64 w-64 rounded-full bg-amber-300/20 blur-3xl" />
+    </>
+  );
+}
+
+function emojiFor(name: string): string {
+  const n = name.toLowerCase();
+  if (n === 'todos') return '✨';
+  if (n.includes('helado')) return '🍦';
+  if (n.includes('ensalada') || n.includes('fruta')) return '🥗';
+  if (n.includes('bebida') || n.includes('malteada') || n.includes('jugo')) return '🥤';
+  if (n.includes('postre') || n.includes('torta')) return '🍰';
+  if (n.includes('comida') || n.includes('pizza')) return '🍕';
+  if (n.includes('topping') || n.includes('salsa')) return '🍫';
+  return '🍽️';
+}
+
 /** Fotos deslizables (scroll-snap): con el dedo, con flechas o tocando los puntos. */
 function PhotoCarousel({ urls, name }: { urls: string[]; name: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -141,7 +162,11 @@ export function PublicOrder() {
   });
 
   if (isLoading) {
-    return <div className="min-h-screen flex items-center justify-center"><div className="animate-spin h-8 w-8 border-4 border-brand-900 border-t-transparent rounded-full" /></div>;
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-brand-950 via-brand-900 to-brand-600 flex items-center justify-center">
+        <div className="animate-spin h-10 w-10 border-4 border-white/80 border-t-transparent rounded-full" />
+      </div>
+    );
   }
   if (isError || !menu) {
     return <div className="min-h-screen flex items-center justify-center p-6 text-center text-gray-600">No pudimos cargar el menú. Recarga la página.</div>;
@@ -149,13 +174,22 @@ export function PublicOrder() {
 
   if (done) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-brand-50">
-        <CheckCircle2 size={64} className="text-brand-600 mb-4" />
-        <h1 className="text-2xl font-bold text-gray-900">¡Pedido enviado!</h1>
-        <p className="text-gray-600 mt-2">Pedido #{done.id} · Mesa {mesa}</p>
-        <p className="text-gray-900 font-semibold text-lg mt-1">Total {money(Number(done.total), symbol)}</p>
-        <p className="text-gray-500 text-sm mt-3 max-w-xs">Ya lo recibimos. Pagas en caja cuando quieras.</p>
-        <button onClick={() => setDone(null)} className="mt-8 bg-brand-900 text-white px-6 py-3 rounded-xl font-medium">
+      <div className="relative overflow-hidden min-h-screen flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-brand-950 via-brand-900 to-brand-600 text-white">
+        <Decor />
+        <div className="relative h-24 w-24 rounded-full bg-white flex items-center justify-center shadow-2xl animate-pop">
+          <CheckCircle2 size={56} className="text-brand-600" />
+        </div>
+        <h1 className="relative text-3xl font-extrabold mt-6">¡Pedido enviado!</h1>
+        <p className="relative text-white/80 mt-2">Ya lo recibimos en la cocina</p>
+        <div className="relative mt-6 bg-white text-gray-900 rounded-3xl shadow-2xl px-8 py-5 w-full max-w-xs">
+          <p className="text-xs uppercase tracking-widest text-gray-400">Mesa</p>
+          <p className="text-5xl font-extrabold text-brand-900 leading-none">{mesa}</p>
+          <div className="border-t border-dashed border-gray-200 my-4" />
+          <div className="flex justify-between text-sm text-gray-500"><span>Pedido</span><span>#{done.id}</span></div>
+          <div className="flex justify-between font-bold text-lg mt-1"><span>Total</span><span>{money(Number(done.total), symbol)}</span></div>
+        </div>
+        <p className="relative text-white/70 text-sm mt-4">El pago lo haces en caja cuando quieras.</p>
+        <button onClick={() => setDone(null)} className="relative mt-8 bg-amber-400 text-brand-950 px-8 py-3.5 rounded-2xl font-bold shadow-lg active:scale-95 transition-transform">
           Hacer otro pedido
         </button>
       </div>
@@ -164,65 +198,99 @@ export function PublicOrder() {
 
   if (!mesa) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
-        {menu.logo_url && <img src={menu.logo_url} alt="" className="h-20 w-20 object-contain mb-4" />}
-        <h1 className="text-xl font-bold text-gray-900">{menu.business_name}</h1>
-        <p className="text-gray-600 mt-2">¿En qué mesa estás?</p>
-        <input
-          type="number" inputMode="numeric" min={1} max={999} value={mesaInput}
-          onChange={e => setMesaInput(e.target.value)}
-          placeholder="Número de mesa"
-          className="mt-4 w-48 text-center text-2xl border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
-        />
-        <p className="text-xs text-gray-400 mt-3">Escribe el número y el menú aparecerá.</p>
+      <div className="relative overflow-hidden min-h-screen flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-brand-950 via-brand-900 to-brand-600 text-white">
+        <Decor />
+        {menu.logo_url ? (
+          <img src={menu.logo_url} alt="" className="relative h-24 w-24 object-contain rounded-full bg-white p-2 shadow-2xl" />
+        ) : (
+          <div className="relative h-24 w-24 rounded-full bg-white flex items-center justify-center text-5xl shadow-2xl">🍦</div>
+        )}
+        <h1 className="relative text-3xl font-extrabold mt-5">{menu.business_name}</h1>
+        <p className="relative text-white/80 mt-1">Pide desde tu mesa, sin esperar</p>
+
+        <div className="relative mt-8 bg-white text-gray-900 rounded-3xl shadow-2xl p-6 w-full max-w-sm">
+          <p className="font-bold text-lg">¿En qué mesa estás?</p>
+          <div className="grid grid-cols-4 gap-2 mt-4">
+            {Array.from({ length: 12 }, (_, i) => i + 1).map(n => (
+              <button key={n} onClick={() => setMesaInput(String(n))}
+                className={clsx('rounded-xl py-3 font-bold text-lg transition-all active:scale-95',
+                  mesaInput === String(n) ? 'bg-brand-900 text-white shadow-md' : 'bg-brand-50 text-brand-900 hover:bg-brand-100')}>
+                {n}
+              </button>
+            ))}
+          </div>
+          <input
+            type="number" inputMode="numeric" min={1} max={999} value={mesaInput}
+            onChange={e => setMesaInput(e.target.value)}
+            placeholder="u otro número"
+            className="mt-3 w-full text-center text-lg border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          />
+          <p className="text-xs text-gray-400 mt-3">Toca tu mesa y el menú aparece al instante.</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-28">
-      <header className="bg-brand-900 text-white sticky top-0 z-20">
-        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
-          {menu.logo_url && <img src={menu.logo_url} alt="" className="h-9 w-9 object-contain bg-white/10 rounded-lg p-0.5" />}
-          <h1 className="font-bold flex-1 truncate">{menu.business_name}</h1>
-          <span className="bg-white/15 rounded-full px-3 py-1 text-sm font-medium">Mesa {mesa}</span>
-        </div>
-        <div className="max-w-2xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto">
-          {categories.map(c => (
-            <button
-              key={c} onClick={() => setCategory(c)}
-              className={clsx('whitespace-nowrap px-4 py-1.5 rounded-full text-sm transition-colors',
-                category === c ? 'bg-white text-brand-900 font-semibold' : 'bg-white/10 text-white')}
-            >{c}</button>
-          ))}
+    <div className="min-h-screen bg-gradient-to-b from-brand-50 to-gray-50 pb-32">
+      <header className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-brand-600 text-white">
+        <Decor />
+        <div className="relative max-w-4xl mx-auto px-5 pt-6 pb-10 flex items-center gap-4">
+          {menu.logo_url ? (
+            <img src={menu.logo_url} alt="" className="h-16 w-16 object-contain rounded-full bg-white p-1.5 shadow-xl flex-shrink-0" />
+          ) : (
+            <div className="h-16 w-16 rounded-full bg-white flex items-center justify-center text-3xl shadow-xl flex-shrink-0">🍦</div>
+          )}
+          <div className="flex-1 min-w-0">
+            <h1 className="text-xl sm:text-2xl font-extrabold leading-tight">{menu.business_name}</h1>
+            <p className="text-white/80 text-xs sm:text-sm mt-0.5">Pide desde tu mesa</p>
+          </div>
+          <div className="text-center bg-amber-400 text-brand-950 rounded-2xl px-4 py-2 shadow-lg flex-shrink-0">
+            <p className="text-[10px] font-bold uppercase tracking-widest leading-none">Mesa</p>
+            <p className="text-2xl font-extrabold leading-none mt-0.5">{mesa}</p>
+          </div>
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto p-4 grid grid-cols-2 gap-3">
-        {visible.length === 0 && <p className="col-span-2 text-center text-gray-500 py-12">No hay productos en esta categoría.</p>}
+      <div className="sticky top-0 z-20 -mt-5 rounded-t-3xl bg-white/95 backdrop-blur shadow-md">
+        <div className="max-w-4xl mx-auto px-4 py-3 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {categories.map(c => (
+            <button
+              key={c} onClick={() => setCategory(c)}
+              className={clsx('whitespace-nowrap px-4 py-2 rounded-full text-sm font-semibold transition-all active:scale-95 flex items-center gap-1.5',
+                category === c ? 'bg-brand-900 text-white shadow-md' : 'bg-gray-100 text-gray-700 hover:bg-gray-200')}
+            ><span>{emojiFor(c)}</span>{c}</button>
+          ))}
+        </div>
+      </div>
+
+      <main className="max-w-4xl mx-auto p-4 grid grid-cols-2 md:grid-cols-3 gap-4">
+        {visible.length === 0 && <p className="col-span-full text-center text-gray-500 py-12">No hay productos en esta categoría.</p>}
         {visible.map(p => {
           const qty = cart[p.id] ?? 0;
           return (
-            <div key={p.id} className={clsx('bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 flex flex-col', !p.available && 'opacity-60')}>
+            <div key={p.id} className={clsx('bg-white rounded-3xl overflow-hidden shadow-md shadow-brand-900/5 ring-1 ring-black/5 flex flex-col transition-shadow hover:shadow-lg', !p.available && 'opacity-60', qty > 0 && 'ring-2 ring-brand-500')}>
               <div className="aspect-[4/3] w-full overflow-hidden relative">
                 <PhotoCarousel urls={p.image_urls?.length ? p.image_urls : p.image_url ? [p.image_url] : []} name={p.name} />
-                {!p.available && <span className="absolute top-2 left-2 bg-gray-900/80 text-white text-xs px-2 py-0.5 rounded-full">Agotado</span>}
+                <span className="absolute top-2 right-2 bg-amber-400 text-brand-950 font-extrabold text-sm px-3 py-1 rounded-full shadow-md">
+                  {money(Number(p.price), symbol)}
+                </span>
+                {!p.available && <span className="absolute top-2 left-2 bg-gray-900/85 text-white text-xs font-semibold px-2.5 py-1 rounded-full">Agotado</span>}
               </div>
-              <div className="p-3 flex flex-col flex-1">
-                <h2 className="font-semibold text-gray-900 text-sm leading-tight">{p.name}</h2>
+              <div className="p-3.5 flex flex-col flex-1">
+                <h2 className="font-bold text-gray-900 leading-tight">{p.name}</h2>
                 {p.description && <p className="text-xs text-gray-500 mt-1 line-clamp-2">{p.description}</p>}
-                <p className="text-brand-800 font-bold mt-auto pt-2">{money(Number(p.price), symbol)}</p>
-                <div className="mt-2">
+                <div className="mt-auto pt-3">
                   {qty === 0 ? (
                     <button
                       disabled={!p.available} onClick={() => setQty(p.id, 1)}
-                      className="w-full bg-brand-900 text-white rounded-xl py-2 text-sm font-medium disabled:bg-gray-300"
-                    >Agregar</button>
+                      className="w-full bg-brand-900 hover:bg-brand-800 text-white rounded-2xl py-2.5 text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all disabled:bg-gray-300 disabled:shadow-none"
+                    ><Plus size={16} strokeWidth={3} /> Agregar</button>
                   ) : (
-                    <div className="flex items-center justify-between bg-brand-50 rounded-xl">
-                      <button aria-label="Quitar uno" onClick={() => setQty(p.id, qty - 1)} className="p-2.5 text-brand-900"><Minus size={18} /></button>
-                      <span className="font-semibold">{qty}</span>
-                      <button aria-label="Agregar uno" onClick={() => setQty(p.id, qty + 1)} className="p-2.5 text-brand-900"><Plus size={18} /></button>
+                    <div className="flex items-center justify-between bg-brand-900 text-white rounded-2xl shadow-sm">
+                      <button aria-label="Quitar uno" onClick={() => setQty(p.id, qty - 1)} className="p-3 active:scale-90 transition-transform"><Minus size={18} strokeWidth={3} /></button>
+                      <span className="font-extrabold text-lg">{qty}</span>
+                      <button aria-label="Agregar uno" onClick={() => setQty(p.id, qty + 1)} className="p-3 active:scale-90 transition-transform"><Plus size={18} strokeWidth={3} /></button>
                     </div>
                   )}
                 </div>
@@ -236,49 +304,59 @@ export function PublicOrder() {
         <div className="fixed bottom-0 inset-x-0 p-4 z-30">
           <button
             onClick={() => setCartOpen(true)}
-            className="max-w-2xl mx-auto w-full bg-brand-900 text-white rounded-2xl px-5 py-4 flex items-center justify-between shadow-xl"
+            className="max-w-4xl mx-auto w-full bg-gradient-to-r from-amber-400 to-amber-300 text-brand-950 rounded-3xl px-5 py-4 flex items-center justify-between shadow-2xl shadow-brand-900/40 active:scale-[0.98] transition-transform animate-pop"
           >
-            <span className="flex items-center gap-2 font-medium"><ShoppingBag size={20} /> Ver pedido ({count})</span>
-            <span className="font-bold">{money(total, symbol)}</span>
+            <span className="flex items-center gap-3 font-bold">
+              <span className="relative">
+                <ShoppingBag size={24} />
+                <span className="absolute -top-2 -right-2 bg-brand-900 text-white text-[11px] font-extrabold h-5 min-w-5 px-1 rounded-full flex items-center justify-center">{count}</span>
+              </span>
+              Ver mi pedido
+            </span>
+            <span className="font-extrabold text-lg">{money(total, symbol)}</span>
           </button>
         </div>
       )}
 
       {cartOpen && (
-        <div className="fixed inset-0 z-40 flex flex-col justify-end bg-black/50" onClick={() => setCartOpen(false)}>
-          <div className="bg-white rounded-t-3xl max-h-[88vh] flex flex-col max-w-2xl w-full mx-auto" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-4 border-b border-gray-100">
-              <h2 className="font-bold text-lg">Tu pedido · Mesa {mesa}</h2>
-              <button aria-label="Cerrar" onClick={() => setCartOpen(false)} className="p-1 text-gray-500"><X size={22} /></button>
+        <div className="fixed inset-0 z-40 flex flex-col justify-end bg-black/60 backdrop-blur-sm" onClick={() => setCartOpen(false)}>
+          <div className="bg-white rounded-t-[2rem] max-h-[90vh] flex flex-col max-w-2xl w-full mx-auto shadow-2xl" onClick={e => e.stopPropagation()}>
+            <div className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-gray-300" />
+            <div className="flex items-center justify-between px-5 pt-3 pb-3 border-b border-gray-100">
+              <div>
+                <h2 className="font-extrabold text-xl text-gray-900">Tu pedido</h2>
+                <p className="text-sm text-brand-700 font-semibold">Mesa {mesa}</p>
+              </div>
+              <button aria-label="Cerrar" onClick={() => setCartOpen(false)} className="p-2 rounded-full bg-gray-100 text-gray-600"><X size={20} /></button>
             </div>
-            <div className="overflow-y-auto p-4 space-y-3">
+            <div className="overflow-y-auto p-5 space-y-4">
               {lines.map(({ product: p, qty }) => (
                 <div key={p.id} className="flex items-center gap-3">
-                  <div className="h-14 w-14 rounded-xl overflow-hidden flex-shrink-0"><ProductImage src={p.image_url} name={p.name} /></div>
+                  <div className="h-16 w-16 rounded-2xl overflow-hidden flex-shrink-0 ring-1 ring-black/5"><ProductImage src={p.image_url} name={p.name} /></div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{p.name}</p>
-                    <p className="text-xs text-gray-500">{money(Number(p.price) * qty, symbol)}</p>
+                    <p className="font-semibold text-gray-900 truncate">{p.name}</p>
+                    <p className="text-sm font-bold text-brand-800">{money(Number(p.price) * qty, symbol)}</p>
                   </div>
-                  <div className="flex items-center gap-1 bg-gray-100 rounded-xl">
-                    <button aria-label="Quitar uno" onClick={() => setQty(p.id, qty - 1)} className="p-2"><Minus size={16} /></button>
-                    <span className="w-5 text-center text-sm font-semibold">{qty}</span>
-                    <button aria-label="Agregar uno" onClick={() => setQty(p.id, qty + 1)} className="p-2"><Plus size={16} /></button>
+                  <div className="flex items-center bg-brand-50 text-brand-900 rounded-2xl">
+                    <button aria-label="Quitar uno" onClick={() => setQty(p.id, qty - 1)} className="p-2.5 active:scale-90 transition-transform"><Minus size={16} strokeWidth={3} /></button>
+                    <span className="w-6 text-center font-extrabold">{qty}</span>
+                    <button aria-label="Agregar uno" onClick={() => setQty(p.id, qty + 1)} className="p-2.5 active:scale-90 transition-transform"><Plus size={16} strokeWidth={3} /></button>
                   </div>
                 </div>
               ))}
               <textarea
                 value={notes} onChange={e => setNotes(e.target.value)} maxLength={300} rows={2}
-                placeholder="Notas (sin azúcar, extra topping...)"
-                className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                placeholder="📝 Notas (sin azúcar, extra topping...)"
+                className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
-              {error && <p className="text-sm text-red-600">{error}</p>}
+              {error && <p className="text-sm text-red-600 font-medium">{error}</p>}
             </div>
-            <div className="p-4 border-t border-gray-100">
-              <div className="flex justify-between font-bold text-lg mb-3"><span>Total</span><span>{money(total, symbol)}</span></div>
+            <div className="p-5 border-t border-gray-100 bg-gray-50 rounded-b-none">
+              <div className="flex justify-between items-baseline mb-3"><span className="text-gray-500 font-medium">Total</span><span className="font-extrabold text-2xl text-gray-900">{money(total, symbol)}</span></div>
               <button
                 disabled={send.isPending || lines.length === 0} onClick={() => send.mutate()}
-                className="w-full bg-brand-900 text-white rounded-2xl py-4 font-semibold disabled:opacity-50"
-              >{send.isPending ? 'Enviando…' : 'Enviar pedido'}</button>
+                className="w-full bg-gradient-to-r from-brand-900 to-brand-600 text-white rounded-2xl py-4 text-lg font-extrabold shadow-lg active:scale-[0.98] transition-transform disabled:opacity-50"
+              >{send.isPending ? 'Enviando…' : 'Enviar pedido 🚀'}</button>
               <p className="text-xs text-gray-400 text-center mt-2">El pago se hace en caja.</p>
             </div>
           </div>
