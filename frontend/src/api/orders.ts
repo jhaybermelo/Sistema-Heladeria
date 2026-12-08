@@ -14,6 +14,8 @@ export interface Order {
   notes: string | null;
   status: 'pending' | 'paid' | 'cancelled';
   total: string;
+  extra_amount: string;
+  extra_note: string | null;
   sale_id: number | null;
   created_at: string;
   items: OrderItem[];
@@ -56,6 +58,11 @@ export const getOrders = async (status: string): Promise<Order[]> =>
 
 export const getPendingOrdersCount = async (): Promise<number> =>
   (await api.get<{ count: number }>('/orders/pending-count')).data.count;
+
+export const editOrder = async (
+  id: number,
+  data: { items: { product_id: number; quantity: number }[]; extra_amount: number; extra_note: string },
+): Promise<Order> => (await api.put<Order>(`/orders/${id}`, data)).data;
 
 export const payOrder = async (id: number, payment_method: string): Promise<Order> =>
   (await api.post<Order>(`/orders/${id}/pay`, { payment_method })).data;

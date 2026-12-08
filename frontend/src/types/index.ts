@@ -63,6 +63,8 @@ export interface Sale {
   subtotal: string;
   tax_amount: string;
   discount_amount: string;
+  extra_amount: string;
+  extra_note: string | null;
   total: string;
   paid_amount: string;
   credit_amount: string;

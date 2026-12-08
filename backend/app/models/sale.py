@@ -18,6 +18,9 @@ class Sale(Base):
     tax_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
     discount_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
     total: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    # Valor adicional sobre los productos (ej. porción extra)
+    extra_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0, server_default="0", nullable=False)
+    extra_note: Mapped[str | None] = mapped_column(String(100), nullable=True)
     payment_method: Mapped[str] = mapped_column(String(20), default="cash")  # cash | card | transfer
     status: Mapped[str] = mapped_column(String(20), default="completed")     # completed | cancelled
     notes: Mapped[str | None] = mapped_column(Text)

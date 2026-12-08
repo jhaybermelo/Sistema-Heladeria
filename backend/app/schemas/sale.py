@@ -42,6 +42,8 @@ class SaleResponse(BaseModel):
     tax_amount: Decimal
     discount_amount: Decimal
     total: Decimal
+    extra_amount: Decimal = Decimal("0")
+    extra_note: Optional[str] = None
     paid_amount: Decimal = Decimal("0")
     credit_amount: Decimal = Decimal("0")
     payment_method: str

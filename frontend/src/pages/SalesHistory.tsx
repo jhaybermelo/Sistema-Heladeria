@@ -289,6 +289,12 @@ function SaleDetail() {
             <span>Subtotal</span>
             <span>${parseFloat(sale.subtotal).toLocaleString('es', { minimumFractionDigits: 2 })}</span>
           </div>
+          {parseFloat(sale.extra_amount) > 0 && (
+            <div className="flex justify-between text-gray-600">
+              <span>Adicional{sale.extra_note ? `: ${sale.extra_note}` : ''}</span>
+              <span>${parseFloat(sale.extra_amount).toLocaleString('es', { minimumFractionDigits: 2 })}</span>
+            </div>
+          )}
           {parseFloat(sale.tax_amount) > 0 && (
             <div className="flex justify-between text-gray-600">
               <span>Impuesto</span>

@@ -3,9 +3,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { QRCodeSVG } from 'qrcode.react';
 import { clsx } from 'clsx';
-import { Printer } from 'lucide-react';
+import { Pencil, Printer } from 'lucide-react';
 import { getOrders, payOrder, cancelOrder, type Order } from '../api/orders';
 import { Button } from '../components/ui/Button';
+import { EditOrderModal } from '../components/EditOrderModal';
 
 type Tab = 'pending' | 'paid' | 'cancelled' | 'qr';
 const TABS: { key: Tab; label: string }[] = [
@@ -33,6 +34,7 @@ function beep() {
 function OrderCard({ order }: { order: Order }) {
   const qc = useQueryClient();
   const [method, setMethod] = useState('cash');
+  const [editing, setEditing] = useState(false);
   const done = () => {
     qc.invalidateQueries({ queryKey: ['orders'] });
     qc.invalidateQueries({ queryKey: ['orders-pending-count'] });
@@ -63,6 +65,12 @@ function OrderCard({ order }: { order: Order }) {
             <span className="text-gray-500">{money(Number(i.unit_price) * i.quantity)}</span>
           </li>
         ))}
+        {Number(order.extra_amount) > 0 && (
+          <li className="flex justify-between gap-2">
+            <span>➕ {order.extra_note || 'Valor adicional'}</span>
+            <span className="text-gray-500">{money(order.extra_amount)}</span>
+          </li>
+        )}
       </ul>
       {order.notes && <p className="mt-3 text-sm bg-yellow-50 text-yellow-800 rounded-lg px-3 py-2">📝 {order.notes}</p>}
       <div className="flex justify-between font-bold mt-3 pt-3 border-t border-gray-100">
@@ -70,6 +78,9 @@ function OrderCard({ order }: { order: Order }) {
       </div>
       {order.status === 'pending' && (
         <div className="mt-3 space-y-2">
+          <Button variant="secondary" className="w-full justify-center" onClick={() => setEditing(true)}>
+            <Pencil size={14} /> Agregar producto o valor
+          </Button>
           <select value={method} onChange={e => setMethod(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
             {Object.entries(METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
@@ -79,6 +90,7 @@ function OrderCard({ order }: { order: Order }) {
           </div>
         </div>
       )}
+      {editing && <EditOrderModal order={order} onClose={() => setEditing(false)} onSaved={done} />}
     </div>
   );
 }

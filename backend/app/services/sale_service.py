@@ -22,7 +22,15 @@ class SaleService:
         self.db = db
         self.repo = SaleRepository(db)
 
-    async def create_sale(self, data: SaleCreate, user_id: int) -> Sale:
+    async def create_sale(
+        self,
+        data: SaleCreate,
+        user_id: int,
+        unit_prices: dict[int, Decimal] | None = None,
+        extra_amount: Decimal = Decimal("0"),
+        extra_note: str | None = None,
+    ) -> Sale:
+        """unit_prices / extra_*: solo para uso interno (cobro de pedidos), no vienen del cliente."""
         logger.debug("[SALE_START] user_id=%s items=%s payment=%s", user_id, len(data.items), data.payment_method)
 
         config_result = await self.db.execute(select(BusinessConfig).limit(1))
@@ -53,12 +61,13 @@ class SaleService:
                     detail=f"Stock insuficiente para '{product.name}'. Disponible: {product.quantity}",
                 )
 
-            line_total = (product.price * item_input.quantity) - item_input.discount
+            unit_price = (unit_prices or {}).get(product.id, product.price)
+            line_total = (unit_price * item_input.quantity) - item_input.discount
             subtotal += line_total
-            items_data.append((product, item_input, line_total))
+            items_data.append((product, item_input, unit_price, line_total))
 
-        tax_amount = (subtotal * tax_rate / 100).quantize(Decimal("0.01"))
-        total = subtotal + tax_amount - data.discount_amount
+        tax_amount = ((subtotal + extra_amount) * tax_rate / 100).quantize(Decimal("0.01"))
+        total = subtotal + extra_amount + tax_amount - data.discount_amount
         sale_number = await self.repo.generate_sale_number()
 
         paid = data.paid_amount if data.paid_amount is not None else total
@@ -76,6 +85,8 @@ class SaleService:
             tax_amount=tax_amount,
             discount_amount=data.discount_amount,
             total=total,
+            extra_amount=extra_amount,
+            extra_note=extra_note,
             paid_amount=paid,
             credit_amount=credit_amount,
             payment_method=data.payment_method,
@@ -85,13 +96,13 @@ class SaleService:
         await self.db.flush()
 
         low_stock_products = []
-        for product, item_input, line_total in items_data:
+        for product, item_input, unit_price, line_total in items_data:
             sale_item = SaleItem(
                 sale_id=sale.id,
                 product_id=product.id,
                 product_name=product.name,
                 product_sku=product.sku,
-                unit_price=product.price,
+                unit_price=unit_price,
                 unit_cost=product.cost,
                 quantity=item_input.quantity,
                 discount=item_input.discount,

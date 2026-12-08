@@ -58,11 +58,24 @@ class OrderResponse(BaseModel):
     notes: Optional[str]
     status: str
     total: Decimal
+    extra_amount: Decimal = Decimal("0")
+    extra_note: Optional[str] = None
     sale_id: Optional[int]
     created_at: datetime
     items: list[OrderItemResponse] = []
 
     model_config = {"from_attributes": True}
+
+
+class OrderEditItem(BaseModel):
+    product_id: int
+    quantity: int = Field(ge=1, le=99)
+
+
+class OrderEdit(BaseModel):
+    items: list[OrderEditItem] = Field(min_length=1, max_length=40)
+    extra_amount: Decimal = Field(default=Decimal("0"), ge=0, le=10_000_000)
+    extra_note: Optional[str] = Field(default=None, max_length=100)
 
 
 class OrderPay(BaseModel):

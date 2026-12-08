@@ -17,6 +17,9 @@ class Order(Base):
     notes: Mapped[Optional[str]] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), default="pending", index=True)  # pending | paid | cancelled
     total: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    # Valor adicional sobre los productos (ej. porción extra)
+    extra_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0, server_default="0", nullable=False)
+    extra_note: Mapped[str | None] = mapped_column(String(100), nullable=True)
     sale_id: Mapped[Optional[int]] = mapped_column(ForeignKey("sales.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(default=func.now(), index=True)
 
