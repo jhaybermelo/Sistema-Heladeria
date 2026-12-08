@@ -240,15 +240,37 @@ async def delete_product_image(
 
 # ── CSV Import ─────────────────────────────────────────────────────────────────
 
+async def _resolve_categories(db: AsyncSession, result: dict) -> dict:
+    """Convierte el nombre de categoría en su id; las filas con categoría inexistente son error."""
+    categories = (await db.execute(select(Category).where(Category.is_active == True))).scalars().all()
+    by_name = {c.name.strip().lower(): c.id for c in categories}
+    ids = set(by_name.values())
+    valid = []
+    for row in result["valid_rows"]:
+        name = row.pop("category", None)
+        if name:
+            if name.lower() not in by_name:
+                result["error_rows"].append({"row": row["row"], "errors": [f"No existe la categoría '{name}'"]})
+                continue
+            row["category_id"] = by_name[name.lower()]
+        elif "category_id" in row and row["category_id"] not in ids:
+            result["error_rows"].append({"row": row["row"], "errors": [f"No existe category_id {row['category_id']}"]})
+            continue
+        valid.append(row)
+    result["valid_rows"] = valid
+    return result
+
+
 @router.post("/import/preview", response_model=CSVImportPreview)
 async def csv_preview(
     file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(require_admin),
 ):
-    if not file.filename.endswith(".csv"):
+    if not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="Solo se aceptan archivos .csv")
     content = await file.read()
-    result = parse_csv(content)
+    result = await _resolve_categories(db, parse_csv(content))
     return CSVImportPreview(**result)
 
 
@@ -259,13 +281,15 @@ async def csv_confirm(
     _: User = Depends(require_admin),
 ):
     content = await file.read()
-    result = parse_csv(content)
+    result = await _resolve_categories(db, parse_csv(content))
     repo = ProductRepository(db)
     created = 0
     skipped = 0
 
     for row in result["valid_rows"]:
-        if await repo.get_by_sku(row["sku"]):
+        row.pop("row")
+        barcode = row.get("barcode")
+        if await repo.get_by_sku(row["sku"]) or (barcode and await repo.get_by_barcode(barcode)):
             skipped += 1
             continue
         from app.schemas.product import ProductCreate

@@ -437,16 +437,16 @@ function CategoriesManager() {
 
 // ── CSV Import ────────────────────────────────────────────────────────────────
 
-const CSV_SAMPLE = `name,sku,barcode,description,price,cost,quantity,low_stock_threshold,category_id
-Acetaminofén 500mg,ACET-500,7702001001234,Analgésico y antipirético,4500,2800,50,10,
-Ibuprofeno 400mg,IBU-400,7702001005678,Antiinflamatorio no esteroideo,6200,3900,30,8,
-Loratadina 10mg,LOR-10,7702001009012,Antihistamínico para alergias,3800,2200,25,5,
-Vitamina C 1000mg x30,VITC-1000,7702001003456,Suplemento vitamínico efervescente,12500,7800,40,10,
-Helado Vainilla 500ml,HEL-VAI-500,7791234500012,Helado artesanal de vainilla,8900,5200,20,5,
+const CSV_SAMPLE = `name,sku,price,cost,quantity,low_stock_threshold,category,size,includes,description,barcode
+Copa de helado 2 sabores,HEL-COPA-2,8000,3500,30,5,Helados,Copa 9 oz,2 bolas de helado|Salsa|Galleta,Elige dos sabores de helado artesanal,
+Ensalada de frutas especial,ENS-ESP,12000,5500,20,5,Ensaladas,Vaso 16 oz,Fresa|Mango|Banano|Queso|Helado,Fruta fresca picada al momento,
+Malteada de vainilla,BEB-MALT-VAI,10000,4200,25,5,Bebidas,Vaso 14 oz,Helado de vainilla|Leche|Crema chantilly,Malteada cremosa,
+Brownie con helado,POS-BROWNIE,9500,4000,15,3,Postres,1 porción,Brownie caliente|Helado|Salsa de chocolate,Brownie de la casa,
+Hamburguesa clásica,COM-HAMB,18000,9000,20,5,Comidas,150 g de carne,Carne|Queso|Lechuga|Tomate|Papas,Hamburguesa a la parrilla,
 `;
 
 function downloadSampleCSV() {
-  const blob = new Blob([CSV_SAMPLE], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob(['\uFEFF' + CSV_SAMPLE], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -499,7 +499,8 @@ function CSVImport() {
         <div className="bg-brand-50 rounded-lg p-4 text-sm text-brand-800 flex items-start justify-between gap-4">
           <div>
             <p className="font-medium mb-1">Columnas requeridas: <code className="bg-brand-100 px-1 rounded">name</code>, <code className="bg-brand-100 px-1 rounded">sku</code>, <code className="bg-brand-100 px-1 rounded">price</code></p>
-            <p className="text-brand-600">Opcionales: barcode, description, cost, quantity, low_stock_threshold, category_id</p>
+            <p className="text-brand-600">Opcionales: cost, quantity, low_stock_threshold, category, size, includes, description, barcode</p>
+            <p className="text-brand-600 mt-1">Precios sin puntos ni $. La categoría debe existir. En <code>includes</code> separa los ingredientes con <code>|</code>.</p>
           </div>
           <button
             onClick={downloadSampleCSV}
@@ -534,7 +535,7 @@ function CSVImport() {
             </p>
             {(preview.error_rows as Array<{ row: number; errors: string[] }>).slice(0, 5).map((e, i) => (
               <div key={i} className="text-sm text-red-600 bg-red-50 rounded p-2 mb-1">
-                Fila {e.row}: {e.errors?.join(', ')}
+                {e.row ? `Fila ${e.row}: ` : ''}{e.errors?.join(', ')}
               </div>
             ))}
           </div>
