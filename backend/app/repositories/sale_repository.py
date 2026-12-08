@@ -69,26 +69,25 @@ class SaleRepository:
         start = datetime(target_date.year, target_date.month, target_date.day)
         end = start + timedelta(days=1)
 
-        result = await self.db.execute(
+        in_day = (Sale.created_at >= start, Sale.created_at < end, Sale.status == "completed")
+
+        # Totales y costo van en consultas separadas: al unir con los ítems,
+        # el total de cada venta se sumaba una vez por producto.
+        row = (await self.db.execute(
             select(
-                func.count(func.distinct(Sale.id)).label("transaction_count"),
+                func.count(Sale.id).label("transaction_count"),
                 func.coalesce(func.sum(Sale.total), 0).label("total_revenue"),
                 func.coalesce(func.sum(Sale.tax_amount), 0).label("total_tax"),
-                func.coalesce(
-                    func.sum(func.coalesce(SaleItem.unit_cost, 0) * SaleItem.quantity), 0
-                ).label("total_cost"),
-            )
-            .select_from(Sale)
-            .outerjoin(SaleItem, SaleItem.sale_id == Sale.id)
-            .where(
-                Sale.created_at >= start,
-                Sale.created_at < end,
-                Sale.status == "completed",
-            )
-        )
-        row = result.one()
+            ).where(*in_day)
+        )).one()
+        total_cost = (await self.db.execute(
+            select(func.coalesce(func.sum(func.coalesce(SaleItem.unit_cost, 0) * SaleItem.quantity), 0))
+            .select_from(SaleItem)
+            .join(Sale, SaleItem.sale_id == Sale.id)
+            .where(*in_day)
+        )).scalar_one()
         revenue = Decimal(str(row.total_revenue))
-        cost = Decimal(str(row.total_cost))
+        cost = Decimal(str(total_cost))
         gross_profit = revenue - cost
         margin = (gross_profit / revenue * 100).quantize(Decimal("0.01")) if revenue > 0 else Decimal("0")
         return {
