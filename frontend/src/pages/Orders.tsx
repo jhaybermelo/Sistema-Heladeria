@@ -4,9 +4,10 @@ import toast from 'react-hot-toast';
 import { QRCodeSVG } from 'qrcode.react';
 import { clsx } from 'clsx';
 import { Pencil, Printer } from 'lucide-react';
-import { getOrders, payOrder, cancelOrder, type Order } from '../api/orders';
+import { getOrders, payOrder, cancelOrder, setOrderCustomer, type Order } from '../api/orders';
 import { Button } from '../components/ui/Button';
 import { EditOrderModal } from '../components/EditOrderModal';
+import { CustomerSearch } from '../components/CustomerSearch';
 
 type Tab = 'pending' | 'paid' | 'cancelled' | 'qr';
 const TABS: { key: Tab; label: string }[] = [
@@ -44,6 +45,7 @@ function OrderCard({ order }: { order: Order }) {
     toast.error(typeof d === 'string' ? d : 'Error');
   };
   const pay = useMutation({ mutationFn: () => payOrder(order.id, method), onSuccess: () => { toast.success(`Mesa ${order.table_number} cobrada`); done(); }, onError: errMsg });
+  const assign = useMutation({ mutationFn: (customerId: number | null) => setOrderCustomer(order.id, customerId), onSuccess: done, onError: errMsg });
   const cancel = useMutation({ mutationFn: () => cancelOrder(order.id), onSuccess: () => { toast.success('Pedido cancelado'); done(); }, onError: errMsg });
 
   return (
@@ -58,6 +60,9 @@ function OrderCard({ order }: { order: Order }) {
           <p>{time(order.created_at)}</p>
         </div>
       </div>
+      {order.customer && order.status !== 'pending' && (
+        <p className="text-sm font-medium text-gray-800 mb-2">👤 {order.customer.full_name}</p>
+      )}
       <ul className="text-sm text-gray-700 space-y-1 flex-1">
         {order.items.map(i => (
           <li key={i.id} className="flex justify-between gap-2">
@@ -78,6 +83,10 @@ function OrderCard({ order }: { order: Order }) {
       </div>
       {order.status === 'pending' && (
         <div className="mt-3 space-y-2">
+          <CustomerSearch selected={order.customer} onSelect={c => assign.mutate(c?.id ?? null)} />
+          {order.customer && (order.customer.phone || order.customer.address) && (
+            <p className="text-xs text-gray-500">{[order.customer.phone, order.customer.address].filter(Boolean).join(' · ')}</p>
+          )}
           <Button variant="secondary" className="w-full justify-center" onClick={() => setEditing(true)}>
             <Pencil size={14} /> Agregar producto o valor
           </Button>
@@ -85,7 +94,7 @@ function OrderCard({ order }: { order: Order }) {
             {Object.entries(METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
           <div className="flex gap-2">
-            <Button className="flex-1" loading={pay.isPending} onClick={() => pay.mutate()}>Cobrar</Button>
+            <Button className="flex-1" loading={pay.isPending} disabled={assign.isPending} onClick={() => pay.mutate()}>Cobrar</Button>
             <Button variant="secondary" loading={cancel.isPending} onClick={() => { if (confirm(`¿Cancelar el pedido de la mesa ${order.table_number}?`)) cancel.mutate(); }}>Cancelar</Button>
           </div>
         </div>

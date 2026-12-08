@@ -5,9 +5,10 @@ from app.database import get_db
 from app.models.user import User
 from app.models.order import Order, OrderItem
 from app.models.product import Product
+from app.models.customer import Customer
 from app.core.dependencies import get_current_user
 from app.core.logging_config import get_logger
-from app.schemas.order import OrderResponse, OrderPay, OrderEdit
+from app.schemas.order import OrderResponse, OrderPay, OrderEdit, OrderCustomerSet
 from app.schemas.sale import SaleCreate, SaleItemCreate
 from app.services.sale_service import SaleService
 from app.config import settings
@@ -92,6 +93,25 @@ async def edit_order(
     )).scalar_one()
 
 
+@router.put("/{order_id}/customer", response_model=OrderResponse)
+async def set_order_customer(
+    order_id: int,
+    data: OrderCustomerSet,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Asocia (o quita) el cliente de un pedido pendiente."""
+    order = await _get_pending(db, order_id)
+    if data.customer_id is not None and not await db.get(Customer, data.customer_id):
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
+    order.customer_id = data.customer_id
+    await db.commit()
+    logger.info("[ORDER_CUSTOMER] order=%s customer=%s by=user#%s", order_id, data.customer_id, current_user.id)
+    return (await db.execute(
+        select(Order).where(Order.id == order_id).execution_options(populate_existing=True)
+    )).scalar_one()
+
+
 @router.post("/{order_id}/pay", response_model=OrderResponse)
 async def pay_order(
     order_id: int,
@@ -106,7 +126,7 @@ async def pay_order(
             items=[SaleItemCreate(product_id=i.product_id, quantity=i.quantity) for i in order.items],
             payment_method=data.payment_method,
             notes=f"Mesa {order.table_number} (pedido #{order.id})",
-            customer_id=data.customer_id,
+            customer_id=data.customer_id or order.customer_id,
             paid_amount=data.paid_amount,
         ),
         current_user.id,

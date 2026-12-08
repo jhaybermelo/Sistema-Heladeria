@@ -21,8 +21,10 @@ class Order(Base):
     extra_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0, server_default="0", nullable=False)
     extra_note: Mapped[str | None] = mapped_column(String(100), nullable=True)
     sale_id: Mapped[Optional[int]] = mapped_column(ForeignKey("sales.id"), nullable=True)
+    customer_id: Mapped[Optional[int]] = mapped_column(ForeignKey("customers.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(default=func.now(), index=True)
 
+    customer: Mapped[Optional["Customer"]] = relationship(lazy="selectin")
     items: Mapped[list["OrderItem"]] = relationship(
         back_populates="order", cascade="all, delete-orphan", lazy="selectin"
     )

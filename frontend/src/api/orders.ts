@@ -17,6 +17,13 @@ export interface Order {
   extra_amount: string;
   extra_note: string | null;
   sale_id: number | null;
+  customer: {
+    id: number;
+    full_name: string;
+    document_id: string | null;
+    phone: string | null;
+    address: string | null;
+  } | null;
   created_at: string;
   items: OrderItem[];
 }
@@ -63,6 +70,9 @@ export const editOrder = async (
   id: number,
   data: { items: { product_id: number; quantity: number }[]; extra_amount: number; extra_note: string },
 ): Promise<Order> => (await api.put<Order>(`/orders/${id}`, data)).data;
+
+export const setOrderCustomer = async (id: number, customer_id: number | null): Promise<Order> =>
+  (await api.put<Order>(`/orders/${id}/customer`, { customer_id })).data;
 
 export const payOrder = async (id: number, payment_method: string): Promise<Order> =>
   (await api.post<Order>(`/orders/${id}/pay`, { payment_method })).data;

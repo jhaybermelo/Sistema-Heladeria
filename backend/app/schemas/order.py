@@ -52,6 +52,16 @@ class OrderItemResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class OrderCustomerResponse(BaseModel):
+    id: int
+    full_name: str
+    document_id: Optional[str]
+    phone: Optional[str]
+    address: Optional[str]
+
+    model_config = {"from_attributes": True}
+
+
 class OrderResponse(BaseModel):
     id: int
     table_number: int
@@ -61,6 +71,7 @@ class OrderResponse(BaseModel):
     extra_amount: Decimal = Decimal("0")
     extra_note: Optional[str] = None
     sale_id: Optional[int]
+    customer: Optional[OrderCustomerResponse] = None
     created_at: datetime
     items: list[OrderItemResponse] = []
 
@@ -76,6 +87,10 @@ class OrderEdit(BaseModel):
     items: list[OrderEditItem] = Field(min_length=1, max_length=40)
     extra_amount: Decimal = Field(default=Decimal("0"), ge=0, le=10_000_000)
     extra_note: Optional[str] = Field(default=None, max_length=100)
+
+
+class OrderCustomerSet(BaseModel):
+    customer_id: Optional[int] = None   # None = quitar el cliente
 
 
 class OrderPay(BaseModel):
