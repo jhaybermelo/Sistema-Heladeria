@@ -21,6 +21,16 @@ order_limiter = LoginRateLimiter(max_attempts=30, window_seconds=600)
 MAX_PENDING_PER_TABLE = 10
 
 
+def _size(attributes: dict | None) -> str | None:
+    value = (attributes or {}).get("tamano")
+    return value if isinstance(value, str) and value.strip() else None
+
+
+def _includes(attributes: dict | None) -> list[str]:
+    value = (attributes or {}).get("contenido")
+    return [v for v in value if isinstance(v, str) and v.strip()] if isinstance(value, list) else []
+
+
 @router.get("/menu", response_model=PublicMenu)
 async def get_menu(db: AsyncSession = Depends(get_db)):
     config = (await db.execute(select(BusinessConfig).limit(1))).scalar_one_or_none()
@@ -40,6 +50,8 @@ async def get_menu(db: AsyncSession = Depends(get_db)):
             category_name=p.category.name if p.category else None,
             image_url=p.image_url,
             image_urls=[i.url for i in p.images],
+            size=_size(p.attributes),
+            includes=_includes(p.attributes),
             available=p.quantity > 0,
         )
         for p in result.scalars().all()

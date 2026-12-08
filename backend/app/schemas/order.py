@@ -30,6 +30,8 @@ class PublicProduct(BaseModel):
     category_name: Optional[str]
     image_url: Optional[str]
     image_urls: list[str] = []
+    size: Optional[str] = None
+    includes: list[str] = []
     available: bool
 
 

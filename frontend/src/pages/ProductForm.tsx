@@ -15,6 +15,8 @@ const schema = z.object({
   sku: z.string().min(1, 'Requerido'),
   barcode: z.string().optional(),
   description: z.string().optional(),
+  size: z.string().optional(),
+  includes: z.string().optional(),
   price: z.string().min(1, 'Requerido'),
   cost: z.string().optional(),
   quantity: z.number().int().min(0),
@@ -63,6 +65,8 @@ export function ProductForm() {
         sku: product.sku,
         barcode: product.barcode ?? '',
         description: product.description ?? '',
+        size: typeof product.attributes?.tamano === 'string' ? product.attributes.tamano : '',
+        includes: Array.isArray(product.attributes?.contenido) ? product.attributes.contenido.join('\n') : '',
         price: product.price,
         cost: product.cost ?? '',
         quantity: product.quantity,
@@ -73,8 +77,14 @@ export function ProductForm() {
   }, [product, reset]);
 
   const mutation = useMutation({
-    mutationFn: async (data: FormData) => {
-      const saved = isEdit ? await updateProduct(Number(id), data) : await createProduct(data);
+    mutationFn: async ({ size, includes, ...data }: FormData) => {
+      // "Tamaño" y "Qué trae" viven en attributes; se conservan las demás claves.
+      const attributes: Record<string, unknown> = { ...product?.attributes };
+      const items = (includes ?? '').split('\n').map(l => l.trim()).filter(Boolean);
+      if (size?.trim()) attributes.tamano = size.trim(); else delete attributes.tamano;
+      if (items.length) attributes.contenido = items; else delete attributes.contenido;
+      const payload = { ...data, attributes };
+      const saved = isEdit ? await updateProduct(Number(id), payload) : await createProduct(payload);
       const failures: string[] = [];
       for (const imageId of removedIds) {
         try { await deleteProductImage(saved.id, imageId); } catch { failures.push('no se pudo quitar una foto'); }
@@ -124,7 +134,24 @@ export function ProductForm() {
             </select>
           </div>
         </div>
-        <Input label="Descripción" {...register('description')} />
+        <fieldset className="space-y-4 border border-gray-200 rounded-xl p-4">
+          <legend className="px-1 text-sm font-semibold text-gray-700">Información para el cliente (detalle del producto)</legend>
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-medium text-gray-700">Descripción</label>
+            <textarea
+              rows={3} {...register('description')} placeholder="Cómo es, a qué sabe, cómo se prepara…"
+              className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+          </div>
+          <Input label="Tamaño o porción" {...register('size')} placeholder="Ej: Copa de 12 oz · para 1 persona" />
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-medium text-gray-700">¿Qué trae? <span className="font-normal text-gray-400">(un ingrediente por línea)</span></label>
+            <textarea
+              rows={4} {...register('includes')} placeholder={'Fresa\nMango\n2 bolas de helado\nCrema chantilly'}
+              className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+          </div>
+        </fieldset>
         <div>
           <label className="text-sm font-medium text-gray-700">
             Fotos ({totalPhotos}/{MAX_PHOTOS}) <span className="font-normal text-gray-400">— la primera es la portada</span>

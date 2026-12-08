@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { ImageOff, Minus, Plus, ShoppingBag, X, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ImageOff, Minus, Plus, ShoppingBag, X, CheckCircle2, ChevronLeft, ChevronRight, ArrowLeft, Check } from 'lucide-react';
 import { clsx } from 'clsx';
 import { getPublicMenu, createPublicOrder, type PublicProduct } from '../api/orders';
 
@@ -78,20 +78,20 @@ function PhotoCarousel({ urls, name }: { urls: string[]; name: string }) {
         ))}
       </div>
       {index > 0 && (
-        <button aria-label="Foto anterior" onClick={() => goTo(index - 1)}
+        <button aria-label="Foto anterior" onClick={e => { e.stopPropagation(); goTo(index - 1); }}
           className="absolute left-1 top-1/2 -translate-y-1/2 bg-black/40 text-white rounded-full p-1">
           <ChevronLeft size={16} />
         </button>
       )}
       {index < urls.length - 1 && (
-        <button aria-label="Foto siguiente" onClick={() => goTo(index + 1)}
+        <button aria-label="Foto siguiente" onClick={e => { e.stopPropagation(); goTo(index + 1); }}
           className="absolute right-1 top-1/2 -translate-y-1/2 bg-black/40 text-white rounded-full p-1">
           <ChevronRight size={16} />
         </button>
       )}
       <div className="absolute bottom-1.5 inset-x-0 flex justify-center gap-1.5">
         {urls.map((u, i) => (
-          <button key={u} aria-label={`Ver foto ${i + 1}`} onClick={() => goTo(i)}
+          <button key={u} aria-label={`Ver foto ${i + 1}`} onClick={e => { e.stopPropagation(); goTo(i); }}
             className={clsx('h-1.5 rounded-full transition-all', i === index ? 'w-4 bg-white' : 'w-1.5 bg-white/60')} />
         ))}
       </div>
@@ -99,8 +99,94 @@ function PhotoCarousel({ urls, name }: { urls: string[]; name: string }) {
   );
 }
 
+/** Vista de detalle del producto (PDP). Se superpone al listado para conservar su posición. */
+function ProductDetail({
+  product: p, symbol, inCart, onClose, onConfirm,
+}: {
+  product: PublicProduct;
+  symbol: string;
+  inCart: number;
+  onClose: () => void;
+  onConfirm: (qty: number) => void;
+}) {
+  const [qty, setLocalQty] = useState(inCart || 1);
+  const urls = p.image_urls?.length ? p.image_urls : p.image_url ? [p.image_url] : [];
+
+  // Mientras el detalle está abierto, el listado de atrás no se desplaza.
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
+  }, []);
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={p.name} className="fixed inset-0 z-30 overflow-y-auto bg-white">
+      <div className="max-w-2xl mx-auto min-h-full flex flex-col">
+        <div className="relative aspect-square w-full max-h-[45vh]">
+          <PhotoCarousel urls={urls} name={p.name} />
+          <button aria-label="Volver al menú" onClick={onClose}
+            className="absolute top-4 left-4 h-11 w-11 rounded-full bg-white text-brand-900 shadow-lg flex items-center justify-center active:scale-95">
+            <ArrowLeft size={22} />
+          </button>
+        </div>
+
+        <div className="relative -mt-4 rounded-t-3xl bg-white px-5 pt-6 pb-6 flex-1">
+          {p.category_name && (
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-600">{emojiFor(p.category_name)} {p.category_name}</p>
+          )}
+          <h2 className="text-2xl font-extrabold text-gray-900 mt-1">{p.name}</h2>
+          <div className="flex flex-wrap items-center gap-2 mt-3">
+            <span className="bg-amber-400 text-brand-950 font-extrabold text-lg px-4 py-1 rounded-full">{money(Number(p.price), symbol)}</span>
+            {p.size && <span className="bg-brand-50 text-brand-900 text-sm font-semibold px-3 py-1.5 rounded-full">📏 {p.size}</span>}
+            {!p.available && <span className="bg-gray-900 text-white text-sm font-semibold px-3 py-1.5 rounded-full">Agotado</span>}
+          </div>
+
+          {p.description && (
+            <section className="mt-6">
+              <h3 className="font-bold text-gray-900">Descripción</h3>
+              <p className="text-gray-600 mt-1.5 leading-relaxed whitespace-pre-line">{p.description}</p>
+            </section>
+          )}
+
+          {p.includes?.length > 0 && (
+            <section className="mt-6">
+              <h3 className="font-bold text-gray-900">¿Qué trae?</h3>
+              <ul className="mt-2 space-y-2">
+                {p.includes.map((item, i) => (
+                  <li key={i} className="flex items-start gap-2.5 text-gray-700">
+                    <span className="mt-0.5 h-5 w-5 rounded-full bg-brand-100 text-brand-800 flex items-center justify-center flex-shrink-0">
+                      <Check size={13} strokeWidth={3} />
+                    </span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+
+        <div className="sticky bottom-0 bg-white border-t border-gray-100 p-4 flex items-center gap-3">
+          <div className="flex items-center bg-brand-50 text-brand-900 rounded-2xl">
+            <button aria-label="Quitar uno" disabled={!p.available || qty <= 1} onClick={() => setLocalQty(qty - 1)} className="p-3.5 disabled:opacity-30"><Minus size={18} strokeWidth={3} /></button>
+            <span className="w-7 text-center font-extrabold text-lg">{qty}</span>
+            <button aria-label="Agregar uno" disabled={!p.available || qty >= 20} onClick={() => setLocalQty(qty + 1)} className="p-3.5 disabled:opacity-30"><Plus size={18} strokeWidth={3} /></button>
+          </div>
+          <button
+            disabled={!p.available} onClick={() => onConfirm(qty)}
+            className="flex-1 bg-brand-900 text-white rounded-2xl py-3.5 font-extrabold shadow-lg active:scale-[0.98] transition-transform disabled:bg-gray-300 disabled:shadow-none"
+          >
+            {!p.available ? 'Agotado' : `${inCart ? 'Actualizar' : 'Agregar'} · ${money(Number(p.price) * qty, symbol)}`}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function PublicOrder() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
   const mesaParam = parseInt(params.get('mesa') ?? '', 10);
   const [mesaInput, setMesaInput] = useState('');
   const mesa = mesaParam > 0 ? mesaParam : parseInt(mesaInput, 10) > 0 ? parseInt(mesaInput, 10) : null;
@@ -160,6 +246,20 @@ export function PublicOrder() {
       setError(typeof detail === 'string' ? detail : 'No se pudo enviar el pedido. Intenta de nuevo.');
     },
   });
+
+  // El detalle abierto va en la URL (?producto=ID): el botón "atrás" del celular vuelve al menú.
+  const detail = byId.get(Number(params.get('producto')));
+  const openDetail = (id: number) => {
+    const next = new URLSearchParams(params);
+    next.set('producto', String(id));
+    setParams(next, { state: { fromList: true } });
+  };
+  const closeDetail = () => {
+    if ((location.state as { fromList?: boolean } | null)?.fromList) { navigate(-1); return; }
+    const next = new URLSearchParams(params);
+    next.delete('producto');
+    setParams(next, { replace: true });
+  };
 
   if (isLoading) {
     return (
@@ -270,7 +370,7 @@ export function PublicOrder() {
           const qty = cart[p.id] ?? 0;
           return (
             <div key={p.id} className={clsx('bg-white rounded-3xl overflow-hidden shadow-md shadow-brand-900/5 ring-1 ring-black/5 flex flex-col transition-shadow hover:shadow-lg', !p.available && 'opacity-60', qty > 0 && 'ring-2 ring-brand-500')}>
-              <div className="aspect-[4/3] w-full overflow-hidden relative">
+              <div className="aspect-[4/3] w-full overflow-hidden relative cursor-pointer" onClick={() => openDetail(p.id)}>
                 <PhotoCarousel urls={p.image_urls?.length ? p.image_urls : p.image_url ? [p.image_url] : []} name={p.name} />
                 <span className="absolute top-2 right-2 bg-amber-400 text-brand-950 font-extrabold text-sm px-3 py-1 rounded-full shadow-md">
                   {money(Number(p.price), symbol)}
@@ -278,8 +378,11 @@ export function PublicOrder() {
                 {!p.available && <span className="absolute top-2 left-2 bg-gray-900/85 text-white text-xs font-semibold px-2.5 py-1 rounded-full">Agotado</span>}
               </div>
               <div className="p-3.5 flex flex-col flex-1">
-                <h2 className="font-bold text-gray-900 leading-tight">{p.name}</h2>
-                {p.description && <p className="text-xs text-gray-500 mt-1 line-clamp-2">{p.description}</p>}
+                <button type="button" onClick={() => openDetail(p.id)} className="text-left">
+                  <span className="block font-bold text-gray-900 leading-tight">{p.name}</span>
+                  {p.description && <span className="text-xs text-gray-500 mt-1 line-clamp-2">{p.description}</span>}
+                  <span className="block text-xs font-bold text-brand-600 mt-1.5">Ver detalle →</span>
+                </button>
                 <div className="mt-auto pt-3">
                   {qty === 0 ? (
                     <button
@@ -300,7 +403,18 @@ export function PublicOrder() {
         })}
       </main>
 
-      {count > 0 && !cartOpen && (
+      {detail && (
+        <ProductDetail
+          key={detail.id}
+          product={detail}
+          symbol={symbol}
+          inCart={cart[detail.id] ?? 0}
+          onClose={closeDetail}
+          onConfirm={qty => { setQty(detail.id, qty); closeDetail(); }}
+        />
+      )}
+
+      {count > 0 && !cartOpen && !detail && (
         <div className="fixed bottom-0 inset-x-0 p-4 z-30">
           <button
             onClick={() => setCartOpen(true)}

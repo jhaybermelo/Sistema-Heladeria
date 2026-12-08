@@ -97,7 +97,11 @@ class ProductRepository:
         return product
 
     async def update(self, product: Product, data: ProductUpdate) -> Product:
-        for field, value in data.model_dump(exclude_none=True).items():
+        # Un null enviado explícitamente vacía el campo, pero solo en los opcionales.
+        clearable = {"barcode", "description", "cost", "category_id"}
+        for field, value in data.model_dump(exclude_unset=True).items():
+            if value is None and field not in clearable:
+                continue
             setattr(product, field, value)
         await self.db.flush()
         await self.db.refresh(product)

@@ -28,6 +28,8 @@ export interface PublicProduct {
   category_name: string | null;
   image_url: string | null;
   image_urls: string[];
+  size: string | null;
+  includes: string[];
   available: boolean;
 }
 
